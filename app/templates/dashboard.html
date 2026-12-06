@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CommentDM</title>
+<style>
+  :root {
+    --bg: #14121c; --panel: #1d1a29; --line: #342f47; --text: #eeeaf7; --muted: #9b94b3;
+    --violet: #8b5cf6; --pink: #ec4899; --danger: #f87171; --ok: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { margin: 0 0 4px; font-size: 28px;
+       background: linear-gradient(90deg, var(--violet), var(--pink));
+       -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h2 { font-size: 17px; margin: 36px 0 12px; }
+  p.lead { margin: 0; color: var(--muted); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 4px; }
+  input, textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+                    border-radius: 6px; padding: 10px; font: inherit; }
+  input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--violet); outline-offset: 1px; }
+  textarea { min-height: 84px; resize: vertical; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+  button { margin-top: 18px; border: 0; border-radius: 6px; padding: 10px 18px; font: inherit; font-weight: 600;
+           color: #fff; cursor: pointer; background: linear-gradient(90deg, var(--violet), var(--pink)); }
+  button.link { margin: 0; padding: 4px 10px; background: none; border: 1px solid var(--line); color: var(--danger); font-weight: 500; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: start; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 500; }
+  td.wrap { max-width: 260px; overflow-wrap: anywhere; }
+  .empty { color: var(--muted); padding: 8px 0; }
+  .sent { color: var(--ok); } .error { color: var(--danger); } .skipped { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>CommentDM</h1>
+  <p class="lead">Reply to Instagram comments and send a DM, with different content for each reel.</p>
+
+  <h2>Add a reel</h2>
+  <section>
+    <form method="post" action="/rules">
+      <div class="row">
+        <div>
+          <label for="media_id">Reel or post ID</label>
+          <input id="media_id" name="media_id" required placeholder="17912345678901234">
+          <div class="hint">Use * to cover every post that has no rule of its own.</div>
+        </div>
+        <div>
+          <label for="keywords">Keywords</label>
+          <input id="keywords" name="keywords" dir="auto" placeholder="price, details, تفصيل">
+          <div class="hint">Separate with spaces, commas or #. Leave empty to answer every comment.</div>
+        </div>
+      </div>
+      <label for="dm_text">DM message</label>
+      <textarea id="dm_text" name="dm_text" dir="auto"></textarea>
+      <label for="comment_reply">Public reply under the comment</label>
+      <textarea id="comment_reply" name="comment_reply" dir="auto"></textarea>
+      <button type="submit">Save reel</button>
+    </form>
+  </section>
+
+  <h2>Your reels</h2>
+  <section class="scroll">
+    {% if rules %}
+    <table>
+      <thead><tr><th>Reel ID</th><th>Keywords</th><th>DM</th><th>Public reply</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rules %}
+        <tr>
+          <td class="wrap">{{ r.media_id }}</td>
+          <td class="wrap" dir="auto">{{ r.keywords or "any comment" }}</td>
+          <td class="wrap" dir="auto">{{ r.dm_text }}</td>
+          <td class="wrap" dir="auto">{{ r.comment_reply }}</td>
+          <td>
+            <form method="post" action="/rules/{{ r.id }}/delete">
+              <button class="link" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">No reels yet. Add your first one above.</div>
+    {% endif %}
+  </section>
+
+  <h2>Recent activity</h2>
+  <section class="scroll">
+    {% if logs %}
+    <table>
+      <thead><tr><th>Time (UTC)</th><th>User</th><th>Comment</th><th>Result</th></tr></thead>
+      <tbody>
+      {% for l in logs %}
+        <tr>
+          <td>{{ l.created_at }}</td>
+          <td>{{ l.username }}</td>
+          <td class="wrap" dir="auto">{{ l.comment_text }}</td>
+          <td class="{{ l.status }}">{{ l.status }}{% if l.detail %}: {{ l.detail }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">Nothing yet. New comments will show up here.</div>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>
